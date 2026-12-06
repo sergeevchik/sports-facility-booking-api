@@ -6,7 +6,6 @@ import pytest
 
 from scripts import check_recovery as recovery
 
-
 COMMAND = [
     "docker",
     "compose",
