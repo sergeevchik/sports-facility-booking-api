@@ -1,0 +1,150 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 5s
+
+tests:
+  # Проверка нормальной работы приложения
+  - name: healthy_application
+    interval: 5s
+    input_series:
+      - series: 'up{job="sports-booking-api",instance="api:8000"}'
+        values: '1x24'
+
+      - series: 'app_ready{job="sports-booking-api",instance="api:8000"}'
+        values: '1x24'
+
+      - series: 'http_requests_total{job="sports-booking-api",status="200"}'
+        values: '0+10x24'
+
+      - series: 'http_requests_total{job="sports-booking-api",status="500"}'
+        values: '0x24'
+
+      - series: 'http_request_duration_seconds_bucket{job="sports-booking-api",le="0.5"}'
+        values: '0+10x24'
+
+      - series: 'http_request_duration_seconds_bucket{job="sports-booking-api",le="+Inf"}'
+        values: '0+10x24'
+
+      - series: 'http_request_duration_seconds_count{job="sports-booking-api"}'
+        values: '0+10x24'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: BookingAPIDown
+        exp_alerts: []
+
+      - eval_time: 2m
+        alertname: DatabaseUnavailable
+        exp_alerts: []
+
+      - eval_time: 2m
+        alertname: HighServerErrorRate
+        exp_alerts: []
+
+      - eval_time: 2m
+        alertname: HighRequestLatency
+        exp_alerts: []
+
+  # Проверка недоступности API
+  - name: api_down
+    interval: 5s
+    input_series:
+      - series: 'up{job="sports-booking-api",instance="api:8000"}'
+        values: '0x24'
+
+      - series: 'app_ready{job="sports-booking-api",instance="api:8000"}'
+        values: '0x24'
+
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: BookingAPIDown
+        exp_alerts: []
+
+      - eval_time: 35s
+        alertname: BookingAPIDown
+        exp_alerts:
+          - exp_labels:
+              job: sports-booking-api
+              instance: "api:8000"
+              severity: critical
+            exp_annotations:
+              summary: "Booking API is unavailable"
+
+      - eval_time: 35s
+        alertname: DatabaseUnavailable
+        exp_alerts: []
+
+  # Проверка недоступности базы данных
+  - name: database_down
+    interval: 5s
+    input_series:
+      - series: 'up{job="sports-booking-api",instance="api:8000"}'
+        values: '1x24'
+
+      - series: 'app_ready{job="sports-booking-api",instance="api:8000"}'
+        values: '0x24'
+
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: DatabaseUnavailable
+        exp_alerts: []
+
+      - eval_time: 35s
+        alertname: DatabaseUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: sports-booking-api
+              instance: "api:8000"
+              severity: critical
+            exp_annotations:
+              summary: "Database is unavailable"
+
+      - eval_time: 35s
+        alertname: BookingAPIDown
+        exp_alerts: []
+
+  # Проверка большого количества серверных ошибок
+  - name: high_error_rate
+    interval: 5s
+    input_series:
+      - series: 'http_requests_total{job="sports-booking-api",status="200"}'
+        values: '0+8x24'
+
+      - series: 'http_requests_total{job="sports-booking-api",status="500"}'
+        values: '0+2x24'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HighServerErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Server error rate exceeds 5 percent"
+
+  # Проверка повышенного времени ответа
+  - name: high_latency
+    interval: 5s
+    input_series:
+      - series: 'http_request_duration_seconds_bucket{job="sports-booking-api",le="0.5"}'
+        values: '0+1x24'
+
+      - series: 'http_request_duration_seconds_bucket{job="sports-booking-api",le="1"}'
+        values: '0+10x24'
+
+      - series: 'http_request_duration_seconds_bucket{job="sports-booking-api",le="+Inf"}'
+        values: '0+10x24'
+
+      - series: 'http_request_duration_seconds_count{job="sports-booking-api"}'
+        values: '0+10x24'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HighRequestLatency
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "P95 request latency exceeds 500 ms"
+

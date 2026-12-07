@@ -1,0 +1,49 @@
+groups:
+  - name: sports-booking-alerts
+    rules:
+      - alert: BookingAPIDown
+        expr: up{job="sports-booking-api"} == 0 or absent(up{job="sports-booking-api"})
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Booking API is unavailable"
+
+      - alert: DatabaseUnavailable
+        expr: (app_ready{job="sports-booking-api"} == 0) and on(job, instance) (up{job="sports-booking-api"} == 1)
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database is unavailable"
+
+      - alert: HighServerErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{job="sports-booking-api",status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{job="sports-booking-api"}[5m]))
+          ) > 0.05
+          and
+          sum(increase(http_requests_total{job="sports-booking-api"}[5m])) >= 10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Server error rate exceeds 5 percent"
+
+      - alert: HighRequestLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(http_request_duration_seconds_bucket{job="sports-booking-api"}[5m])
+            )
+          ) > 0.5
+          and
+          sum(increase(http_request_duration_seconds_count{job="sports-booking-api"}[5m])) >= 10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "P95 request latency exceeds 500 ms"
