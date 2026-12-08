@@ -309,7 +309,7 @@ def test_main_preserves_existing_report(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize(
     "failure",
-    [None, "persistence", "restoration", "cleanup"],
+    [None, "persistence", "restoration", "cleanup", "api_restart"],
 )
 def test_complete_recovery_scenario(monkeypatch, tmp_path, failure):
     calls = []
@@ -318,6 +318,7 @@ def test_complete_recovery_scenario(monkeypatch, tmp_path, failure):
     state = {
         "db_running": True,
         "api_restarted": False,
+        "api_running": True,
     }
 
     secret = "synthetic-secret-for-recovery-test"
@@ -336,9 +337,15 @@ def test_complete_recovery_scenario(monkeypatch, tmp_path, failure):
 
         if action == "restart":
             state["api_restarted"] = True
+            if failure == "api_restart":
+                state["api_running"] = False
+                raise RuntimeError(secret)
 
         elif action == "stop":
             state["db_running"] = False
+
+        elif action == "start" and service == "api":
+            state["api_running"] = True
 
         elif action == "start":
             if failure == "restoration":
@@ -355,6 +362,9 @@ def test_complete_recovery_scenario(monkeypatch, tmp_path, failure):
             ready = 1.0 if state["db_running"] else 0.0
 
             return httpx.Response(200, text=f"app_ready {ready}\n")
+
+        if not state["api_running"]:
+            raise httpx.ConnectError(secret, request=request)
 
         if not state["db_running"]:
             return httpx.Response(503, json={})
@@ -476,3 +486,58 @@ def test_complete_recovery_scenario(monkeypatch, tmp_path, failure):
 
         elif failure == "cleanup":
             assert result["cleanup"]["facility"] == "FAIL"
+
+        elif failure == "api_restart":
+            assert calls == [("restart", "api"), ("start", "api")]
+            assert result["failed_stage"] == "restart_api"
+            assert result["api_restoration"]["status"] == "PASS"
+            assert result["cleanup"] == {"booking-1": "PASS", "facility": "PASS"}
+            assert state["api_running"] is True
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [None, "command", "timeout", "interrupt", "readiness", "start", "restore_readiness"],
+)
+def test_api_restart_restoration_preserves_original_failure(monkeypatch, failure):
+    calls = []
+    waits = []
+    secret = "synthetic-detail-must-not-appear"
+    original = KeyboardInterrupt(secret) if failure == "interrupt" else RuntimeError(secret)
+    if failure == "timeout":
+        original = recovery.subprocess.TimeoutExpired("docker", 60, output=secret)
+
+    def fake_compose(command, action, service):
+        assert command == COMMAND
+        assert service == "api"
+        calls.append(action)
+        if action == "restart" and failure not in (None, "readiness", "restore_readiness"):
+            raise original
+        if action == "start" and failure == "start":
+            raise RuntimeError(secret)
+
+    def fake_wait(client):
+        waits.append(client)
+        if failure in ("readiness", "restore_readiness") and len(waits) == 1:
+            raise original
+        if failure == "restore_readiness":
+            raise AssertionError(secret)
+
+    monkeypatch.setattr(recovery, "compose_change", fake_compose)
+    monkeypatch.setattr(recovery, "wait_healthy", fake_wait)
+    result = {}
+    client = object()
+    if failure is None:
+        recovery.restart_api(client, COMMAND, result)
+        assert calls == ["restart"]
+        assert result["api_restart"]["status"] == "PASS"
+        assert "api_restoration" not in result
+    else:
+        with pytest.raises(type(original)) as error:
+            recovery.restart_api(client, COMMAND, result)
+        assert error.value is original
+        assert calls == ["restart", "start"]
+        assert result["api_restart"]["status"] == "FAIL"
+        expected = "FAIL" if failure in ("start", "restore_readiness") else "PASS"
+        assert result["api_restoration"]["status"] == expected
+    assert secret not in json.dumps(result)

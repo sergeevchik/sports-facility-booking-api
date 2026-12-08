@@ -84,8 +84,7 @@ def run_recovery(client, command, result):
         snapshot = {field: original[field] for field in fields}
 
         stage = "restart_api"
-        compose_change(command, "restart", "api")
-        wait_healthy(client)
+        restart_api(client, command, result)
         steps[stage] = "PASS"
 
         stage = "persistence_after_restart"
@@ -171,6 +170,38 @@ def run_recovery(client, command, result):
 
     if failed:
         raise RuntimeError("Recovery validation failed")
+
+
+def restart_api(client, command, result):
+    """Restore the selected API after a failed restart, without hiding the failure."""
+    restart = {}
+    result["api_restart"] = restart
+    stage = "restart"
+    try:
+        compose_change(command, "restart", "api")
+        restart["restart"] = "PASS"
+        stage = "wait_healthy"
+        wait_healthy(client)
+        restart["status"] = "PASS"
+    except (Exception, KeyboardInterrupt) as error:
+        restart.update(status="FAIL", failed_stage=stage, error_type=type(error).__name__)
+        restoration = {}
+        result["api_restoration"] = restoration
+        stage = "start_api"
+        try:
+            compose_change(command, "start", "api")
+            restoration["start"] = "PASS"
+            stage = "wait_healthy"
+            wait_healthy(client)
+            restoration.update(readiness="PASS", status="PASS")
+        except (Exception, KeyboardInterrupt) as restoration_error:
+            restoration.update(
+                status="FAIL",
+                failed_stage=stage,
+                error_type=type(restoration_error).__name__,
+            )
+        # A recovered environment does not turn a failed validation into PASS.
+        raise
 
 
 def wait_healthy(client):
