@@ -1,0 +1,47 @@
+{
+  "mode": "recovery",
+  "started_at": "2026-12-08T18:32:56.976430+00:00",
+  "status": "PASS",
+  "mutation_attempted": true,
+  "project": "sports-booking-review-dec08",
+  "base_url": "http://127.0.0.1:18080",
+  "docker_context": "desktop-linux",
+  "preflight": "PASS",
+  "run_id": "e21664cc8207",
+  "steps": {
+    "create_facility": "PASS",
+    "create_booking": "PASS",
+    "restart_api": "PASS",
+    "persistence_after_restart": "PASS",
+    "database_outage": "PASS",
+    "persistence_after_outage": "PASS",
+    "cancel_booking": "PASS",
+    "rebook_released_interval": "PASS"
+  },
+  "cleanup": {
+    "03de2f36-bdf2-4678-9d5b-5a399a8316b6": "PASS",
+    "5c30de22-71ee-486b-a4d2-ead7932af8a5": "PASS",
+    "facility": "PASS"
+  },
+  "api_restart": {
+    "restart": "PASS",
+    "status": "PASS"
+  },
+  "database_outage": {
+    "stop": "PASS",
+    "health_status": 503,
+    "business_status": 503,
+    "metrics_status": 200,
+    "app_ready_zero": true,
+    "status": "PASS"
+  },
+  "database_restoration": {
+    "start": "PASS",
+    "readiness": "PASS",
+    "status": "PASS"
+  },
+  "duration_seconds": 5.485,
+  "finished_at": "2026-12-08T18:33:04.255518+00:00",
+  "total_duration_seconds": 7.279,
+  "evidence_note": "Actual reviewer run on 2026-12-08; container identifiers omitted. No credentials recorded."
+}
