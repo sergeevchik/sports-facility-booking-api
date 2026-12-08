@@ -1,0 +1,14 @@
+{
+  "started_at": "2026-12-08T18:35:23.564889+00:00",
+  "project": "sports-booking-review-dec08",
+  "executed_by": "Sergey integration review",
+  "checks": {
+    "initial_health": {
+      "status": "PASS",
+      "seconds": 0.008
+    }
+  },
+  "status": "FAIL",
+  "error_type": "AssertionError",
+  "finished_at": "2026-12-08T18:36:44.722649+00:00"
+}
