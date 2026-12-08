@@ -1,0 +1,15 @@
+{
+  "mode": "dry-run",
+  "started_at": "2026-12-08T18:32:56.520346+00:00",
+  "status": "PASS",
+  "mutation_attempted": false,
+  "project": "sports-booking-review-dec08",
+  "base_url": "http://127.0.0.1:18080",
+  "docker_context": "desktop-linux",
+  "preflight": "PASS",
+  "containers_modified": false,
+  "database_modified": false,
+  "finished_at": "2026-12-08T18:32:56.901056+00:00",
+  "total_duration_seconds": 0.381,
+  "evidence_note": "Actual reviewer run on 2026-12-08; container identifiers omitted. No credentials recorded."
+}

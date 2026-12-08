@@ -157,9 +157,15 @@ Grafana автоматически получает datasource и [дашбор�
 
 ```bash
 python scripts/run_load.py --users 10 --seconds 300
-python scripts/check_recovery.py
+python scripts/check_recovery.py --project sports-booking-adelya --base-url http://127.0.0.1:8000 --output artifacts/recovery-plan.json --dry-run
+python scripts/check_recovery.py --project sports-booking-adelya --base-url http://127.0.0.1:8000 --output artifacts/recovery-result.json --confirm-disposable
 ```
+Имя проекта sports-booking-adelya приведено в качестве примера.
+Необходимо указать имя собственного тестового Docker-проекта.
 
+Сначала необходимо выполнить dry-run.
+Реальный эксперимент разрешён только на отдельном тестовом стенде.
+Для каждого запуска необходимо использовать новый файл результатов.
 Нагрузка направляется только на этот локальный стенд. Результаты находятся в `artifacts/load/`.
 Скрипт восстановления создаёт собственную тестовую бронь, перезапускает API,
 временно останавливает **БД этого Compose-проекта**, проверяет `503`, восстанавливает БД
