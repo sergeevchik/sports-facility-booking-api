@@ -1,0 +1,46 @@
+{
+  "started_at": "2026-12-08T18:37:06.640344+00:00",
+  "project": "sports-booking-review-dec08",
+  "executed_by": "Sergey integration review",
+  "checks": {
+    "initial_health": {
+      "status": "PASS",
+      "seconds": 0.004
+    },
+    "initial_availability_alerts_clear": {
+      "status": "PASS",
+      "seconds": 0.001
+    },
+    "api_down_firing": {
+      "status": "PASS",
+      "seconds": 36.145
+    },
+    "api_restored": {
+      "status": "PASS",
+      "seconds": 2.028
+    },
+    "api_alert_resolved": {
+      "status": "PASS",
+      "seconds": 2.007
+    },
+    "database_outage_health_503": {
+      "status": "PASS",
+      "seconds": 1.42
+    },
+    "database_down_firing": {
+      "status": "PASS",
+      "seconds": 34.134
+    },
+    "database_restored": {
+      "status": "PASS",
+      "seconds": 2.025
+    },
+    "database_alert_resolved": {
+      "status": "PASS",
+      "seconds": 2.007
+    }
+  },
+  "status": "PASS",
+  "initial_alerts": {},
+  "finished_at": "2026-12-08T18:38:29.238550+00:00"
+}
