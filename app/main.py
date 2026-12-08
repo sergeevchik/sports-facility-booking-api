@@ -87,7 +87,9 @@ def create_app(settings: Settings | None = None, clock: Callable = utc_now) -> F
         }
         if details is not None:
             payload["details"] = details
-        return JSONResponse(payload, status_code=status_code)
+        # Starlette renders unexpected errors outside the request middleware.
+        headers = {"X-Request-ID": payload["request_id"]} if payload["request_id"] else {}
+        return JSONResponse(payload, status_code=status_code, headers=headers)
 
     @app.exception_handler(DomainError)
     async def domain_error(request, exc):
